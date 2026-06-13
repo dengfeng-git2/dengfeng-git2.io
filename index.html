@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>员工考勤核对系统</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="header-inner">
+        <h1>员工考勤核对系统</h1>
+        <p class="subtitle">纯浏览器运行 · 支持 Windows / Mac / iPad / Android · 数据不上传服务器</p>
+      </div>
+    </header>
+
+    <main class="main">
+      <section class="card rules-card">
+        <h2>考勤规则</h2>
+        <div class="rules-grid">
+          <div class="rule-item rule-normal">
+            <span class="rule-dot"></span>
+            <div>
+              <strong>正常</strong>
+              <p>上下班打卡均在允许范围内</p>
+            </div>
+          </div>
+          <div class="rule-item rule-late">
+            <span class="rule-dot"></span>
+            <div>
+              <strong>迟到</strong>
+              <p>上班打卡晚于班次开始时间 <em>超过 1 分钟</em></p>
+            </div>
+          </div>
+          <div class="rule-item rule-early">
+            <span class="rule-dot"></span>
+            <div>
+              <strong>早退</strong>
+              <p>下班打卡早于班次结束时间</p>
+            </div>
+          </div>
+          <div class="rule-item rule-overtime">
+            <span class="rule-dot"></span>
+            <div>
+              <strong>加班</strong>
+              <p>晚于下班时间打卡，且加班时长 <em>≥ 4 小时</em></p>
+            </div>
+          </div>
+          <div class="rule-item rule-ok">
+            <span class="rule-dot"></span>
+            <div>
+              <strong>提前上班</strong>
+              <p>早于班次开始时间打卡，<em>不统计异常</em></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card upload-card">
+        <h2>上传考勤数据</h2>
+        <p class="hint">支持 .xlsx、.xls、.csv。需包含：员工ID、姓名、打卡日期、打卡时间、班次</p>
+        <div class="upload-area" id="uploadArea">
+          <input type="file" id="fileInput" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" hidden />
+          <div class="upload-icon" aria-hidden="true">📄</div>
+          <p>点击选择文件，或拖拽到此处</p>
+          <p class="file-name" id="fileName"></p>
+          <button type="button" class="link-btn touch-target" id="selectFileBtn">选择文件</button>
+        </div>
+        <div class="upload-actions">
+          <button type="button" class="btn btn-primary touch-target" id="uploadBtn" disabled>开始处理</button>
+          <button type="button" class="btn btn-secondary touch-target" id="sampleBtn">下载示例模板</button>
+        </div>
+        <div class="alert alert-error hidden" id="uploadError"></div>
+      </section>
+
+      <section class="card summary-card hidden" id="summarySection">
+        <h2>处理摘要</h2>
+        <div class="summary-grid" id="summaryGrid"></div>
+      </section>
+
+      <section class="card preview-card hidden" id="previewSection">
+        <div class="preview-header">
+          <h2>核对结果预览</h2>
+          <div class="preview-actions">
+            <label class="edit-toggle touch-target">
+              <input type="checkbox" id="editModeToggle" />
+              <span>启用编辑模式</span>
+            </label>
+            <button type="button" class="btn btn-secondary btn-sm touch-target" id="addRowBtn" disabled>添加行</button>
+            <button type="button" class="btn btn-secondary btn-sm touch-target" id="deleteRowBtn" disabled>删除选中行</button>
+          </div>
+        </div>
+        <p class="hint edit-hint hidden" id="editHint">编辑模式下可直接修改表格内容，修改后点击「保存修改」</p>
+        <div class="table-wrap">
+          <table class="data-table" id="dataTable">
+            <thead id="tableHead"></thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+        <div class="preview-footer">
+          <button type="button" class="btn btn-secondary touch-target" id="saveEditBtn" disabled>保存修改</button>
+        </div>
+      </section>
+
+      <section class="card export-card hidden" id="exportSection">
+        <h2>导出下载</h2>
+        <p class="hint">确认数据无误后，设置文件名并导出为 Excel 文件</p>
+        <div class="export-form">
+          <label for="exportFilename">文件名称</label>
+          <div class="filename-input">
+            <input type="text" id="exportFilename" value="考勤核对结果" placeholder="请输入文件名" />
+            <span class="ext">.xlsx</span>
+          </div>
+          <button type="button" class="btn btn-primary btn-lg touch-target" id="exportBtn">下载 Excel 文件</button>
+        </div>
+        <div class="alert alert-error hidden" id="exportError"></div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>员工考勤核对系统 · 所有数据处理均在您的设备本地完成</p>
+    </footer>
+  </div>
+
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+  <div class="loading hidden" id="loading" aria-busy="true">
+    <div class="spinner"></div>
+    <p>正在处理...</p>
+  </div>
+
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <script src="processor.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
